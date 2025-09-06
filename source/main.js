@@ -77,6 +77,51 @@ discord.on(Events.ClientReady, async () => {
   );
 });
 
+discord.on(Events.MessageCreate, async (message) => {
+  // ignore messages from bots
+  if (message.author.bot) return;
+
+  // ignore messages not in the specified guild
+  if (message.guild.id !== process.env.DISCORD_GUILD_ID) return;
+
+  if (message.content.startsWith(`<@!${discord.user.id}>`)) {
+    let command = message.content.replace(`<@!${discord.user.id}>`, "").trim();
+
+    switch (command) {
+      case "purge-members-without-roles":
+        // user should have administrator permissions to run this command
+        if (!message.member.permissions.has(PermissionFlagsBits.Administrator)) {
+          message.reply("You do not have permission to run this command.");
+          return;
+        }
+
+        let deletedCount = 0;
+
+        await message.guild.members.fetch();
+
+        message.guild.members.cache.forEach(async (member) => {
+          if (member.user.bot) return; // ignore bots
+          if (member.roles.cache.size === 1) {
+            // only has the @everyone role
+            try {
+              await member.kick("Purged for not having a role");
+              deletedCount++;
+            } catch (error) {
+              console.error(`Failed to kick member ${member.id}:`, error);
+            }
+          }
+        });
+        
+        message.channel.send(
+          `Purged ${deletedCount} members without roles.`
+        );
+        break;
+      default:
+        break;
+    }
+  }
+});
+
 discord.on(Events.VoiceStateUpdate, async (oldState, newState) => {
   // ignore events from other guilds not specified in the .env file
   if (newState.guild.id !== process.env.DISCORD_GUILD_ID) return;
