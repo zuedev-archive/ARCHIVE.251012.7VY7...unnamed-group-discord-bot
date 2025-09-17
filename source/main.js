@@ -32,7 +32,7 @@ discord.on(Events.ClientReady, async () => {
     ],
   });
 
-  // every 5 minutes...
+  // every 10 seconds...
   setInterval(() => {
     // find empty user-created voice channels and delete them
     discord.guilds.cache.forEach((guild) => {
